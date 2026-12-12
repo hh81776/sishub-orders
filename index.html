@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SiSHUB 訂單採購系統</title>
+<link rel="icon" href="assets/sishub.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="login hidden">
+  <form id="login-form" class="login-card">
+    <img src="assets/logo.png" alt="" class="login-logo">
+    <h1><span class="b-w">SiS</span><span class="b-a">HUB</span> 訂單採購系統</h1>
+    <p class="muted">Sales &amp; Procurement System</p>
+    <label>Email<input type="email" id="login-email" required autocomplete="username"></label>
+    <label>密碼 Password<input type="password" id="login-pass" required minlength="6" autocomplete="current-password"></label>
+    <button class="btn primary block" type="submit" id="login-btn">登入</button>
+    <div class="login-links">
+      <a href="#" id="toggle-signup">建立帳號</a>
+      <a href="#" id="forgot">忘記密碼</a>
+    </div>
+    <p id="login-msg" class="msg"></p>
+  </form>
+</section>
+
+<!-- NOT AUTHORIZED -->
+<section id="pending" class="login hidden">
+  <div class="login-card">
+    <h1>帳號尚未授權</h1>
+    <p>你已登入為 <b id="pending-email"></b>，但此帳號尚未被加入系統。</p>
+    <p class="muted">請聯絡管理員在「設定 → 使用者」加入你的 Email，再重新整理頁面。</p>
+    <button class="btn block" id="pending-logout">登出</button>
+  </div>
+</section>
+
+<!-- PASSWORD RESET -->
+<section id="reset" class="login hidden">
+  <form id="reset-form" class="login-card">
+    <h1>設定新密碼</h1>
+    <label>新密碼<input type="password" id="reset-pass" required minlength="6" autocomplete="new-password"></label>
+    <button class="btn primary block" type="submit">更新密碼</button>
+    <p id="reset-msg" class="msg"></p>
+  </form>
+</section>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/logo.png" alt="">
+      <span class="b-w">SiS</span><span class="b-a">HUB</span>
+      <span class="brand-sub">訂單採購系統</span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-view="quote" class="active">📋 報價單</button>
+      <button data-view="po">📦 採購單</button>
+      <button data-view="history">🗂 訂單紀錄</button>
+      <button data-view="products">🏷 產品</button>
+      <button data-view="settings" class="admin-only">⚙ 設定</button>
+    </nav>
+    <div class="user">
+      <span id="user-email" class="muted"></span>
+      <button class="btn small ghost" id="logout">登出</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- QUOTATION -->
+    <section class="view" id="view-quote">
+      <div class="builder">
+        <aside class="catalog card">
+          <div class="card-h">PRODUCT CATALOG</div>
+          <div class="cat-tools">
+            <input type="search" placeholder="🔍 搜尋型號 / 說明 / 群組" data-cat-search>
+            <select data-cat-group></select>
+          </div>
+          <div class="cat-list" data-cat-list></div>
+        </aside>
+        <div class="panel">
+          <div class="card">
+            <div class="panel-head">
+              <div><h2>Quotation Builder</h2><span class="muted mono" id="q-next"></span></div>
+              <label class="inline">幣別
+                <select id="q-currency"><option>USD</option><option>RMB</option><option>NTD</option></select>
+              </label>
+            </div>
+            <div class="form-grid">
+              <label>客戶名稱 Customer<input id="q-customer"></label>
+              <label>聯絡人 Contact<input id="q-contact"></label>
+              <label>業務 Sales Rep<input id="q-sales-rep"></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table class="items">
+                <thead><tr><th>#</th><th>Model</th><th>Description</th><th class="r">Unit Price</th><th class="c">Qty</th><th class="r">Subtotal</th><th>Remarks</th><th></th></tr></thead>
+                <tbody id="q-items"></tbody>
+              </table>
+            </div>
+            <p class="empty" id="q-empty">從左側產品目錄點選產品加入報價單</p>
+          </div>
+          <details class="card terms" id="q-terms-box">
+            <summary>交易條款 Terms &amp; Conditions（可修改）</summary>
+            <div class="form-grid" id="q-terms"></div>
+          </details>
+          <div class="card footer-bar">
+            <button class="btn danger ghost" id="q-clear">✕ 全部清空</button>
+            <div class="spacer"></div>
+            <div class="total"><span class="muted">Total</span><b id="q-total">$ 0.00</b></div>
+            <button class="btn primary" id="q-export">⬇ 建立報價單並下載 Word</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PURCHASE ORDER -->
+    <section class="view hidden" id="view-po">
+      <div class="builder">
+        <aside class="catalog card">
+          <div class="card-h">ADD PRODUCTS</div>
+          <div class="cat-tools">
+            <input type="search" placeholder="🔍 搜尋型號 / 說明 / 群組" data-cat-search>
+            <select data-cat-group></select>
+          </div>
+          <div class="cat-list" data-cat-list></div>
+        </aside>
+        <div class="panel">
+          <div class="card">
+            <div class="panel-head">
+              <div><h2>Purchase Order</h2><span class="muted mono" id="po-next"></span></div>
+              <label class="inline">語言/幣別
+                <select id="po-currency"><option>USD</option><option>RMB</option><option>NTD</option></select>
+              </label>
+            </div>
+            <div class="form-grid">
+              <label>供應商 Supplier<input id="po-supplier"></label>
+              <label>需求日期 Required Date<input type="date" id="po-req-date"></label>
+              <label>付款 Payment<input id="po-payment"></label>
+              <label>交貨 Delivery<input id="po-delivery"></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table class="items">
+                <thead><tr><th>#</th><th>Model</th><th>Description</th><th class="r">Price (RMB)</th><th class="c">Qty</th><th class="r">Subtotal (RMB)</th><th>Remarks</th><th></th></tr></thead>
+                <tbody id="po-items"></tbody>
+              </table>
+            </div>
+            <p class="empty" id="po-empty">從左側產品目錄點選產品加入採購單</p>
+          </div>
+          <div class="po-bottom">
+            <div class="card">
+              <div class="card-h">COST SUMMARY</div>
+              <dl class="summary">
+                <dt>Total Cost (RMB)</dt><dd id="s-cost-rmb">—</dd>
+                <dt>Total Cost (USD) <span class="muted" id="s-fx"></span></dt><dd id="s-cost-usd">—</dd>
+                <dt>Est. Selling (USD)</dt><dd id="s-sell" class="pos">—</dd>
+                <dt>Gross Margin</dt><dd id="s-margin">—</dd>
+              </dl>
+            </div>
+            <div class="card">
+              <div class="card-h">NOTES / 特殊要求</div>
+              <textarea id="po-notes" rows="4"></textarea>
+            </div>
+          </div>
+          <details class="card terms">
+            <summary>交易條款 Terms &amp; Conditions（可修改）</summary>
+            <div class="form-grid" id="po-terms"></div>
+          </details>
+          <div class="card footer-bar">
+            <button class="btn danger ghost" id="po-clear">✕ 全部清空</button>
+            <div class="spacer"></div>
+            <div class="total"><span class="muted">PO Total</span><b id="po-total">¥ 0</b></div>
+            <button class="btn success" id="po-export">⬇ 建立採購單並下載 Word</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="view hidden" id="view-history">
+      <div class="card">
+        <div class="toolbar">
+          <h2>訂單紀錄</h2>
+          <div class="spacer"></div>
+          <select id="h-type"><option value="">全部類型</option><option value="Q">報價單</option><option value="PO">採購單</option></select>
+          <select id="h-status"><option value="">全部狀態</option></select>
+          <input type="search" id="h-search" placeholder="🔍 單號 / 客戶 / 供應商">
+          <button class="btn small" id="h-csv">⬇ 匯出 CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table class="list">
+            <thead><tr><th>單號</th><th>類型</th><th>日期</th><th>客戶 / 供應商</th><th class="r">金額</th><th>狀態</th><th>建立者</th><th class="r">動作</th></tr></thead>
+            <tbody id="h-rows"></tbody>
+          </table>
+        </div>
+        <p class="empty hidden" id="h-empty">沒有符合的紀錄</p>
+        <div class="pager"><button class="btn small" id="h-more">載入更多</button></div>
+      </div>
+    </section>
+
+    <!-- PRODUCTS -->
+    <section class="view hidden" id="view-products">
+      <div class="card">
+        <div class="toolbar">
+          <h2>產品資料</h2>
+          <div class="spacer"></div>
+          <input type="search" id="p-search" placeholder="🔍 搜尋">
+          <span class="admin-only toolbar-actions">
+            <button class="btn small" id="p-add">＋ 新增產品</button>
+            <label class="btn small">⬆ 匯入 Excel<input type="file" id="p-import" accept=".xlsx,.xls,.csv" hidden></label>
+          </span>
+          <button class="btn small" id="p-export">⬇ 匯出 Excel</button>
+        </div>
+        <p class="muted small admin-only">匯入格式同原系統「成本報價表」：A=Model、B=Description、C=Cost(RMB)、E=New Price(USD)、G=New Price(NTD)；B–G 皆空白的列視為群組標題。</p>
+        <div class="table-wrap">
+          <table class="list">
+            <thead><tr><th>群組</th><th>Model</th><th>Description</th><th class="r">Cost RMB</th><th class="r">Price USD</th><th class="r">Price NTD</th><th class="r admin-only">動作</th></tr></thead>
+            <tbody id="p-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view hidden" id="view-settings">
+      <div class="settings-grid">
+        <form class="card" id="settings-form">
+          <h2>公司資訊</h2>
+          <label>公司名稱 Company Name<input name="company_name"></label>
+          <label>Tagline<input name="company_tagline"></label>
+          <label>地址 Address<input name="company_address"></label>
+          <label>電話 Phone<input name="company_phone"></label>
+          <label>Email<input name="company_email"></label>
+          <label>網址 Website<input name="company_website"></label>
+          <label>授權簽名人 Signer<input name="signer"></label>
+          <label>匯率 USD / RMB（毛利計算用）<input name="fx_rate" type="number" step="0.0001"></label>
+          <div class="logo-row">
+            <img id="logo-preview" alt="logo">
+            <div>
+              <label class="btn small">更換 Logo<input type="file" id="logo-file" accept="image/png,image/jpeg" hidden></label>
+              <button type="button" class="btn small ghost" id="logo-reset">使用預設</button>
+            </div>
+          </div>
+          <button class="btn primary" type="submit">💾 儲存設定</button>
+        </form>
+        <div class="card">
+          <h2>使用者</h2>
+          <p class="muted small">只有列在這裡的 Email 能使用系統。新同事先在登入頁「建立帳號」，再由管理員把 Email 加入。</p>
+          <form class="inline-form" id="user-form">
+            <input type="email" id="u-email" placeholder="email@company.com" required>
+            <select id="u-role"><option value="staff">一般 staff</option><option value="admin">管理員 admin</option></select>
+            <button class="btn small primary" type="submit">加入</button>
+          </form>
+          <table class="list"><tbody id="u-rows"></tbody></table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Product editor modal -->
+<dialog id="p-dialog">
+  <form method="dialog" id="p-form" class="dialog-body">
+    <h2 id="p-dialog-title">產品</h2>
+    <label>群組 Group<input name="grp" list="grp-list"></label>
+    <datalist id="grp-list"></datalist>
+    <label>Model<input name="model" required></label>
+    <label>Description<textarea name="descr" rows="3"></textarea></label>
+    <div class="form-grid three">
+      <label>Cost RMB<input name="cost_rmb" type="number" step="0.01" min="0"></label>
+      <label>Price USD<input name="price_usd" type="number" step="0.01" min="0"></label>
+      <label>Price NTD<input name="price_ntd" type="number" step="1" min="0"></label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn ghost" value="cancel" formnovalidate>取消</button>
+      <button class="btn primary" value="save">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
